@@ -1,3 +1,8 @@
+
+import { useEffect, useState } from "react";
+import { onAuthStateChanged, signOut, type User } from "firebase/auth";
+import { auth } from "./firebase";
+import Auth from "./components/auth";
 import "./App.css";
 
 const sets = [
@@ -6,6 +11,35 @@ const sets = [
 ];
 
 function App() {
+  const [user, setUser] = useState<User | null>(null);
+  const [isGuest, setIsGuest] = useState(false);
+  const [checkingAuth, setCheckingAuth] = useState(true);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      setUser(currentUser);
+      setCheckingAuth(false);
+    });
+
+    return unsubscribe;
+  }, []);
+
+  async function handleLogout() {
+    if (user) {
+      await signOut(auth);
+    }
+
+    setIsGuest(false);
+  }
+
+  if (checkingAuth) {
+    return <div className="auth-page">Loading BlitzLang...</div>;
+  }
+
+  if (!user && !isGuest) {
+    return <Auth onGuest={() => setIsGuest(true)} />;
+  }
+
   return (
     <div className="app">
       <aside className="sidebar">
@@ -19,20 +53,29 @@ function App() {
           <a href="#explore">Explore Sets</a>
         </nav>
 
-        <button className="logout">Log Out</button>
+        <button className="logout" onClick={handleLogout}>
+          {user ? "Log Out" : "Exit Guest Mode"}
+        </button>
       </aside>
 
       <main className="main" id="home">
         <header className="topbar">
           <span>Language Learning</span>
-          <span className="profile">Guest</span>
+
+          <span className="profile">
+            {user ? user.email : "Guest"}
+          </span>
         </header>
 
         <section className="welcome">
-          <h1>Welcome to BlitzLang!</h1>
+          <h1>
+            Welcome to <span>BlitzLang!</span>
+          </h1>
+
           <p>
             Study flashcards, practice your vocabulary, and
-            improve your language skills.
+            improve your language skills. Start learning at
+            your own pace.
           </p>
         </section>
 
@@ -44,26 +87,25 @@ function App() {
 
           <a href="#match" className="action-card">
             <h3>Match Game</h3>
-            <p>Match terms and definitions.</p>
+            <p>Match terms and definitions to test your memory.</p>
           </a>
 
           <a href="#tests" className="action-card">
             <h3>Practice Tests</h3>
-            <p>Test your knowledge with quizzes.</p>
+            <p>Test your knowledge with custom quizzes.</p>
           </a>
 
           <a href="#explore" className="action-card">
             <h3>Explore Sets</h3>
-            <p>Find public sets from other users.</p>
+            <p>Discover flashcard sets created by other users.</p>
           </a>
         </section>
 
         <section className="sets-section" id="sets">
           <div className="section-heading">
             <h2>Your Flashcard Sets</h2>
-            <button onClick={() =>
-              alert("Flashcard creation coming soon!")
-            }>
+
+            <button onClick={() => alert("Flashcard creation coming soon!")}>
               + Create Set
             </button>
           </div>

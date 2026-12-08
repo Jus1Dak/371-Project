@@ -4,6 +4,9 @@ import { onAuthStateChanged, signOut, type User } from "firebase/auth";
 import { auth } from "./firebase";
 import Auth from "./components/auth";
 import "./App.css";
+import CreateSetModal, {
+  type NewFlashcardSet,
+} from "./components/CreateSetModal";
 
 const sets = [
   { id: 1, title: "Japanese Vocabulary", cards: 25 },
@@ -24,12 +27,29 @@ function App() {
     return unsubscribe;
   }, []);
 
+  const [showCreateModal, setShowCreateModal] = useState(false);
+
+  const [createdSets, setCreatedSets] = useState<
+    { id: number; title: string; cards: number }[]
+  >([]);
+
   async function handleLogout() {
     if (user) {
       await signOut(auth);
     }
 
     setIsGuest(false);
+  }
+
+  function handleCreateSet(newSet: NewFlashcardSet) {
+    const createdSet = {
+      id: Date.now(),
+      title: newSet.title,
+      cards: newSet.cards.length,
+    };
+
+    setCreatedSets([...createdSets, createdSet]);
+    setShowCreateModal(false);
   }
 
   if (checkingAuth) {
@@ -105,13 +125,13 @@ function App() {
           <div className="section-heading">
             <h2>Your Flashcard Sets</h2>
 
-            <button onClick={() => alert("Flashcard creation coming soon!")}>
+            <button onClick={() => setShowCreateModal(true)}>
               + Create Set
             </button>
           </div>
 
           <div className="set-list">
-            {sets.map((set) => (
+            {[...sets, ...createdSets].map((set) => (
               <a
                 className="set-card"
                 href={`#set-${set.id}`}
@@ -125,6 +145,14 @@ function App() {
           </div>
         </section>
       </main>
+
+        {showCreateModal && (
+          <CreateSetModal
+            onClose={() => setShowCreateModal(false)}
+            onSave={handleCreateSet}
+          />
+        )}
+
     </div>
   );
 }

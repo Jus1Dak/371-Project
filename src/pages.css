@@ -1,0 +1,325 @@
+/* My Sets and Explore Sets pages */
+.community-page,
+.my-sets-page {
+  min-height: 100vh;
+  width: 100%;
+  padding: 32px clamp(20px, 5vw, 72px) 64px;
+  background: var(--bg-main);
+  color: var(--text-main);
+}
+
+.my-sets-page {
+  max-width: 1440px;
+  margin: 0 auto;
+}
+
+.my-sets-topbar {
+  display: flex;
+  align-items: center;
+  margin-bottom: 48px;
+}
+
+.my-sets-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  max-width: 1200px;
+  margin: 0 auto 34px;
+}
+
+.page-eyebrow {
+  margin: 0 0 8px;
+  color: var(--a-green);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.8px;
+}
+
+.my-sets-header h1,
+.community-header h1 {
+  margin: 0 0 8px;
+  color: var(--text-main);
+  font-family: 'Outfit', sans-serif;
+  font-size: clamp(30px, 4vw, 40px);
+  font-weight: 700;
+  letter-spacing: -1px;
+}
+
+.page-description,
+.community-header p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 15px;
+}
+
+.primary-action-button,
+.secondary-action-button,
+.delete-set-button {
+  min-height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: 9px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+
+.primary-action-button {
+  border: 1px solid var(--h-green);
+  background: var(--h-green);
+  color: #101812;
+}
+
+.primary-action-button:hover {
+  background: var(--a-green);
+  border-color: var(--a-green);
+  transform: translateY(-1px);
+}
+
+.secondary-action-button {
+  border: 1px solid var(--border);
+  background: var(--bg-input);
+  color: var(--text-main);
+}
+
+.secondary-action-button:hover {
+  border-color: #52705a;
+  background: var(--bg-card-hover);
+}
+
+.my-sets-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr));
+  gap: 20px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.my-set-card {
+  min-width: 0;
+  min-height: 220px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: linear-gradient(145deg, #1d2c22, var(--bg-card));
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  transition: border-color 180ms ease, transform 180ms ease;
+}
+
+.my-set-card:hover {
+  border-color: #52705a;
+  transform: translateY(-2px);
+}
+
+.my-set-card-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.my-set-card h3,
+.my-sets-empty h3 {
+  margin: 0;
+  color: var(--text-main);
+  font-family: 'Outfit', sans-serif;
+  font-size: 19px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.set-visibility {
+  flex: 0 0 auto;
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+}
+
+.set-visibility.is-public {
+  background: rgba(0, 255, 80, 0.1);
+  color: var(--a-green);
+}
+
+.set-visibility.is-private {
+  background: rgba(170, 190, 175, 0.1);
+  color: var(--text-muted);
+}
+
+.my-set-description {
+  min-height: 40px;
+  margin: 12px 0 14px;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.my-set-count {
+  color: var(--a-green);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.my-set-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(52, 72, 58, 0.7);
+}
+
+.my-set-actions .primary-action-button,
+.my-set-actions .secondary-action-button,
+.my-set-actions .delete-set-button {
+  min-height: 36px;
+  padding: 8px 12px;
+  font-size: 12px;
+}
+
+.delete-set-button {
+  border: 1px solid rgba(255, 119, 119, 0.28);
+  background: rgba(120, 45, 45, 0.18);
+  color: #ff9292;
+}
+
+.delete-set-button:hover {
+  border-color: rgba(255, 119, 119, 0.65);
+  background: rgba(120, 45, 45, 0.32);
+}
+
+.my-sets-empty {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 64px 24px;
+  border: 1px dashed #405646;
+  border-radius: 14px;
+  text-align: center;
+}
+
+.my-sets-empty p {
+  margin: 0 0 8px;
+  color: var(--text-muted);
+}
+
+/* Explore Sets */
+.community-header {
+  max-width: 1200px;
+  margin: 0 auto 34px;
+}
+
+.community-header > button {
+  margin-bottom: 38px;
+}
+
+.community-search {
+  width: 100%;
+  max-width: 550px;
+  margin-top: 22px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  outline: none;
+  background: var(--bg-card);
+  color: var(--text-main);
+  font: inherit;
+  font-size: 14px;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.community-search::placeholder {
+  color: #829287;
+}
+
+.community-search:focus {
+  border-color: var(--a-green);
+  box-shadow: 0 0 0 3px rgba(0, 255, 80, 0.08);
+}
+
+.community-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 20px;
+  max-width: 1200px;
+  margin: 30px auto 0;
+}
+
+.community-card {
+  min-height: 160px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-card);
+  color: var(--text-main);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 180ms ease, transform 180ms ease;
+}
+
+.community-card:hover {
+  border-color: var(--a-green);
+  transform: translateY(-3px);
+}
+
+.community-card h3 {
+  margin: 0;
+  font-family: 'Outfit', sans-serif;
+  font-size: 19px;
+}
+
+.community-card p {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.community-card span {
+  margin-top: auto;
+  color: var(--a-green);
+  font-size: 13px;
+}
+
+@media (max-width: 700px) {
+  .community-page,
+  .my-sets-page {
+    padding: 22px 18px 48px;
+  }
+
+  .my-sets-topbar {
+    margin-bottom: 34px;
+  }
+
+  .my-sets-header {
+    align-items: flex-start;
+    flex-direction: column;
+    margin-bottom: 26px;
+  }
+
+  .my-set-actions {
+    align-items: stretch;
+  }
+
+  .my-set-actions button {
+    flex: 1 1 auto;
+  }
+}

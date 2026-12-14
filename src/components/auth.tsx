@@ -3,7 +3,8 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
 } from "firebase/auth";
-import { auth } from "../firebase";
+import { doc, setDoc, serverTimestamp } from "firebase/firestore";
+import { auth, db } from "../firebase";;
 
 type AuthProps = {
   onGuest: () => void;
@@ -22,11 +23,38 @@ function Auth({ onGuest }: AuthProps) {
     setLoading(true);
 
     try {
+      let userCredential;
+
       if (isRegistering) {
-        await createUserWithEmailAndPassword(auth, email, password);
+        userCredential = await createUserWithEmailAndPassword(
+          auth,
+          email,
+          password
+        );
       } else {
-        await signInWithEmailAndPassword(auth, email, password);
+        userCredential = await signInWithEmailAndPassword(
+          auth,
+          email,
+          password
+        );
       }
+
+      const userData: {
+        email: string;
+        createdAt?: ReturnType<typeof serverTimestamp>;
+      } = {
+        email: userCredential.user.email || email,
+      };
+
+      if (isRegistering) {
+        userData.createdAt = serverTimestamp();
+      }
+
+      await setDoc(
+        doc(db, "users", userCredential.user.uid),
+        userData,
+        { merge: true }
+      );
     } catch (err) {
       const message =
         err instanceof Error ? err.message : "Something went wrong.";

@@ -46,6 +46,12 @@ jobs:
           else
             echo "API key is missing or has an unexpected format"
           fi
+          
+      - name: Clean Firebase environment variables
+        run: |
+            echo "VITE_FIREBASE_PROJECT_ID=$(printf '%s' "$VITE_FIREBASE_PROJECT_ID" | tr -d '\r\n')" >> "$GITHUB_ENV"
+        env:
+            VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
 
       - name: Build
         run: npm run build

@@ -184,7 +184,7 @@ function App() {
       if (user) {
         console.log("Saving to Firestore for user:", user.uid);
 
-        const documentRef = await addDoc(
+        const savePromise = addDoc(
           collection(db, "flashcardSets"),
           {
             title: newSet.title,
@@ -195,6 +195,20 @@ function App() {
             createdAt: serverTimestamp(),
           }
         );
+
+        console.log("Firestore write started");
+
+        const documentRef = await Promise.race([
+          savePromise,
+          new Promise<never>((_, reject) =>
+            setTimeout(
+              () => reject(new Error("Firestore write timed out after 10 seconds")),
+              10000
+            )
+          ),
+        ]);
+
+        console.log("Firestore write completed:", documentRef.id);
 
         console.log("Flashcard set saved:", documentRef.id);
 

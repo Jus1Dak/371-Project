@@ -323,3 +323,40 @@
     flex: 1 1 auto;
   }
 }
+
+.write-direction-toggle {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.write-direction-toggle button {
+  padding: 10px 20px;
+  border: 1px solid #405746;
+  border-radius: 8px;
+  background: #26382c;
+  color: #b7c5ba;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.write-direction-toggle button:hover {
+  border-color: #00ff50;
+  color: #f3f7f2;
+}
+
+.write-direction-toggle button.active-mode {
+  background: #00e747;
+  border-color: #00e747;
+  color: #101812;
+}
+
+.action-error {
+  color: #ff7777;
+  font-size: 14px;
+  margin: 12px 0;
+}

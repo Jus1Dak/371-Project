@@ -2,15 +2,18 @@ import { useState } from "react";
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
+  sendEmailVerification,
+  reload,
 } from "firebase/auth";
 import { doc, setDoc, serverTimestamp } from "firebase/firestore";
-import { auth, db } from "../firebase";;
+import { auth, db } from "../firebase";
 
 type AuthProps = {
   onGuest: () => void;
 };
 
 function Auth({ onGuest }: AuthProps) {
+  const [verificationSent, setVerificationSent] = useState(false);
   const [isRegistering, setIsRegistering] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -31,12 +34,25 @@ function Auth({ onGuest }: AuthProps) {
           email,
           password
         );
+
+        await sendEmailVerification(userCredential.user);
+
+        setVerificationSent(true);
+        setError("");
+        return; 
       } else {
         userCredential = await signInWithEmailAndPassword(
           auth,
           email,
           password
         );
+
+        await reload(userCredential.user);
+
+        if (!userCredential.user.emailVerified) {
+          setError("Please verify your email before logging in.");
+          return;
+        }
       }
 
       const userData: {
@@ -45,10 +61,6 @@ function Auth({ onGuest }: AuthProps) {
       } = {
         email: userCredential.user.email || email,
       };
-
-      if (isRegistering) {
-        userData.createdAt = serverTimestamp();
-      }
 
       await setDoc(
         doc(db, "users", userCredential.user.uid),
@@ -75,38 +87,82 @@ function Auth({ onGuest }: AuthProps) {
             : "Welcome back! Ready to keep learning?"}
         </p>
 
-        <form onSubmit={handleSubmit}>
-          <label htmlFor="email">Email</label>
-          <input
-            id="email"
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="Enter your email"
-            required
-          />
+        {verificationSent ? (
+          <div className="verification-message">
+            <h3>Check your email!</h3>
+            <p>
+              We've sent a verification link to {email}.
+              Check your inbox and spam folder.
+            </p>
 
-          <label htmlFor="password">Password</label>
-          <input
-            id="password"
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="Enter your password"
-            minLength={6}
-            required
-          />
+            <button
+              type="button"
+              className="auth-submit"
+              disabled={loading}
+              onClick={async () => {
+                setLoading(true);
+                setError("");
 
-          {error && <p className="auth-error">{error}</p>}
+                try {
+                  if (!auth.currentUser) return;
 
-          <button className="auth-submit" type="submit" disabled={loading}>
-            {loading
-              ? "Please wait..."
-              : isRegistering
-                ? "Create Account"
-                : "Log In"}
-          </button>
-        </form>
+                  await reload(auth.currentUser);
+
+                  if (auth.currentUser.emailVerified) {
+                    setVerificationSent(false);
+                    setIsRegistering(false);
+                    setPassword("");
+                    await auth.signOut();
+                    setError("Email verified! You can now log in.");
+                  } else {
+                    setError("Your email hasn't been verified yet.");
+                  }
+                } catch {
+                  setError("Unable to check verification. Please try again.");
+                } finally {
+                  setLoading(false);
+                }
+              }}
+            >
+              {loading ? "Checking..." : "I've verified my email"}
+            </button>
+
+            {error && <p className="auth-error">{error}</p>}
+          </div>
+        ) : (
+          <form onSubmit={handleSubmit}>
+            <label htmlFor="email">Email</label>
+            <input
+              id="email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="Enter your email"
+              required
+            />
+
+            <label htmlFor="password">Password</label>
+            <input
+              id="password"
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Enter your password"
+              minLength={6}
+              required
+            />
+
+            {error && <p className="auth-error">{error}</p>}
+
+            <button className="auth-submit" type="submit" disabled={loading}>
+              {loading
+                ? "Please wait..."
+                : isRegistering
+                  ? "Create Account"
+                  : "Log In"}
+            </button>
+          </form>
+        )}
 
         <p className="auth-switch">
           {isRegistering

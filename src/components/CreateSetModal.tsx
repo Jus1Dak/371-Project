@@ -14,21 +14,50 @@ export interface NewFlashcardSet {
 interface CreateSetModalProps {
   onClose: () => void;
   onSave: (newSet: NewFlashcardSet) => void;
+  initialSet?: NewFlashcardSet;
 }
 
-function CreateSetModal({ onClose, onSave }: CreateSetModalProps) {
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
 
-  const [cards, setCards] = useState<Flashcard[]>([
-    { term: "", definition: "" },
-  ]);
+function parseFlashcardFile(content: string): Flashcard[] {
+  const lines = content
+    .split(/\r?\n/)
+    .filter((line) => line.trim() && !line.startsWith("#"));
+
+  return lines
+    .map((line) => {
+      const separator = line.includes("\t") ? "\t" : ",";
+
+      const parts = line.split(separator);
+
+      return {
+        term: parts[0]?.trim().replace(/^"|"$/g, "") || "",
+        definition: parts[1]?.trim().replace(/^"|"$/g, "") || "",
+      };
+    })
+    .filter((card) => card.term && card.definition);
+}
+
+
+function CreateSetModal({
+  onClose,
+  onSave,
+  initialSet,
+}: CreateSetModalProps) {
+  const [title, setTitle] = useState(initialSet?.title || "");
+  const [importError, setImportError] = useState("");
+  const [importSuccess, setImportSuccess] = useState("");
+  const [description, setDescription] = useState(
+    initialSet?.description || ""
+  );
+
+  const [cards, setCards] = useState<Flashcard[]>(
+    initialSet?.cards || [{ term: "", definition: "" }]
+  );
+
+  const isEditing = !!initialSet;
 
   function addCard() {
-    setCards([
-      ...cards,
-      { term: "", definition: "" },
-    ]);
+    setCards([...cards, { term: "", definition: "" }]);
   }
 
   function removeCard(index: number) {
@@ -48,6 +77,49 @@ function CreateSetModal({ onClose, onSave }: CreateSetModalProps) {
     };
 
     setCards(updatedCards);
+  }
+
+  function handleFileImport(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+
+    if (!file) return;
+
+    const allowedExtensions = [".csv", ".txt", ".tsv"];
+    const extension = file.name.substring(file.name.lastIndexOf(".")).toLowerCase();
+
+    if (!allowedExtensions.includes(extension)) {
+      setImportError("Please upload a CSV, TXT, or TSV file.");
+      return;
+    }
+
+    const reader = new FileReader();
+
+    reader.onload = () => {
+      const content = reader.result;
+
+      if (typeof content !== "string") {
+        setImportError("Unable to read this file.");
+        return;
+      }
+
+      const importedCards = parseFlashcardFile(content);
+
+      if (importedCards.length === 0) {
+        setImportError("No valid flashcards found. Check your file format.");
+        return;
+      }
+
+      setCards(importedCards);
+      setImportError("");
+      setImportSuccess(`Successfully imported ${importedCards.length} flashcards.`);
+    };
+
+    reader.onerror = () => {
+      setImportError("Something went wrong while reading the file.");
+    };
+
+    reader.readAsText(file);
+    event.target.value = "";
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -73,8 +145,12 @@ function CreateSetModal({ onClose, onSave }: CreateSetModalProps) {
       <div className="create-set-modal">
         <div className="modal-heading">
           <div>
-            <h2>Create Flashcard Set</h2>
-            <p>Add a title and start building your flashcards.</p>
+            <h2>{isEditing ? "Edit Flashcard Set" : "Create Flashcard Set"}</h2>
+            <p>
+              {isEditing
+                ? "Update your flashcard set."
+                : "Add a title and start building your flashcards."}
+            </p>
           </div>
 
           <button
@@ -106,6 +182,22 @@ function CreateSetModal({ onClose, onSave }: CreateSetModalProps) {
             value={description}
             onChange={(event) => setDescription(event.target.value)}
           />
+
+          <div className="import-section">
+          <label htmlFor="flashcard-file">Import Existing Flashcards</label>
+
+          <input
+            id="flashcard-file"
+            type="file"
+            accept=".csv,.txt,.tsv"
+            onChange={handleFileImport}
+          />
+
+          <p>Upload a CSV, TSV, or TXT file containing terms and definitions.</p>
+
+          {importError && <p className="import-error">{importError}</p>}
+          {importSuccess && <p className="import-success">{importSuccess}</p>}
+        </div>
 
           <div className="flashcard-form-heading">
             <h3>Flashcards</h3>
@@ -171,7 +263,7 @@ function CreateSetModal({ onClose, onSave }: CreateSetModalProps) {
             </button>
 
             <button type="submit" className="save-set-button">
-              Create Set
+              {isEditing ? "Save Changes" : "Create Set"}
             </button>
           </div>
         </form>

@@ -18,7 +18,7 @@ import CreateSetModal, {
   type NewFlashcardSet,
 } from "./components/CreateSetModal";
 import StudyPage from "./components/StudyPage";
-
+import { useNavigate, useLocation } from "react-router-dom";
 import "./App.css";
 import "./pages.css";
 
@@ -29,11 +29,15 @@ type UserFlashcardSet = NewFlashcardSet & {
   };
 
 function App() {
+  const navigate = useNavigate();
+  const location = useLocation();
+
   const [user, setUser] = useState<User | null>(null);
   const [isGuest, setIsGuest] = useState(false);
   const [checkingAuth, setCheckingAuth] = useState(true);
 
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [editingSet, setEditingSet] = useState<UserFlashcardSet | null>(null);
 
   const [createdSets, setCreatedSets] = useState<UserFlashcardSet[]>([]);
 
@@ -43,17 +47,12 @@ function App() {
 
   const [searchTerm, setSearchTerm] = useState("");
 
-  const [currentPage, setCurrentPage] = useState<
-    "home" | "community" | "mysets"
-  >("home");
-
-  const [selectedSet, setSelectedSet] = useState<
-    (NewFlashcardSet & { id: string }) | null
-  >(null);
-
   const [recentSets, setRecentSets] = useState<
     (NewFlashcardSet & { id: string })[]
   >([]);
+
+  const [actionError, setActionError] = useState("");
+  const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null);
 
 
 
@@ -150,27 +149,6 @@ function App() {
     loadCommunitySets();
   }, []);
 
-  // Handle Chrome Back and Forward buttons
-  useEffect(() => {
-    function handlePopState(event: PopStateEvent) {
-      if (event.state?.studyMode && event.state.setId) {
-        const matchingSet = [...createdSets, ...communitySets].find(
-          (set) => set.id === event.state.setId
-        );
-
-        setSelectedSet(matchingSet ?? null);
-      } else {
-        setSelectedSet(null);
-      }
-    }
-
-    window.addEventListener("popstate", handlePopState);
-
-    return () => {
-      window.removeEventListener("popstate", handlePopState);
-    };
-  }, [createdSets, communitySets]);
-
   // Open a flashcard set
   function openStudySet(set: NewFlashcardSet & { id: string }) {
     const storageKey = `blitzlang-recent-${user ? user.uid : "guest"}`;
@@ -182,18 +160,9 @@ function App() {
 
     setRecentSets(updatedRecentSets);
 
-    localStorage.setItem(
-      storageKey,
-      JSON.stringify(updatedRecentSets)
-    );
+    localStorage.setItem(storageKey, JSON.stringify(updatedRecentSets));
 
-    window.history.pushState(
-      { studyMode: true, setId: set.id },
-      "",
-      `#study-${set.id}`
-    );
-
-    setSelectedSet(set);
+    navigate(`/study/${set.id}`);
   }
 
   // Log out or exit guest mode
@@ -203,11 +172,13 @@ function App() {
     }
 
     setIsGuest(false);
-    setSelectedSet(null);
+    navigate("/");
   }
 
   // Create a flashcard set
   async function handleCreateSet(newSet: NewFlashcardSet) {
+    setActionError("");
+    
     try {
       if (user) {
         const documentRef = await addDoc(
@@ -245,17 +216,73 @@ function App() {
 
       setShowCreateModal(false);
     } catch (error) {
-      console.error("Error creating flashcard set:", error);
-      alert("Unable to save your flashcard set. Please try again.");
+        console.error("Error saving flashcard set:", error);
+        setActionError("Unable to save your flashcard set. Please try again.");
+      }
+  }
+
+    // Update an existing flashcard set
+  async function handleUpdateSet(updatedSet: NewFlashcardSet) {
+    setActionError("");
+    if (!editingSet) return;
+
+    try {
+      if (user) {
+        await updateDoc(doc(db, "flashcardSets", editingSet.id), {
+          title: updatedSet.title,
+          description: updatedSet.description,
+          cards: updatedSet.cards,
+          updatedAt: serverTimestamp(),
+        });
+      }
+
+      setCreatedSets((previousSets) =>
+        previousSets.map((set) =>
+          set.id === editingSet.id
+            ? { ...set, ...updatedSet }
+            : set
+        )
+      );
+
+      setCommunitySets((previousSets) =>
+        previousSets.map((set) =>
+          set.id === editingSet.id
+            ? { ...set, ...updatedSet }
+            : set
+        )
+      );
+
+      setRecentSets((previousSets) =>
+        previousSets.map((set) =>
+          set.id === editingSet.id
+            ? { ...set, ...updatedSet }
+            : set
+        )
+      );
+
+      const storageKey = `blitzlang-recent-${user ? user.uid : "guest"}`;
+
+      const updatedRecentSets = recentSets.map((set) =>
+        set.id === editingSet.id
+          ? { ...set, ...updatedSet }
+          : set
+      );
+
+      localStorage.setItem(storageKey, JSON.stringify(updatedRecentSets));
+
+      setEditingSet(null);
+      setShowCreateModal(false);
+    } catch (error) {
+      console.error("Error updating flashcard set:", error);
+      setActionError("Unable to update your flashcard set. Please try again.");
     }
   }
 
   // Publish or unpublish a flashcard set
   async function togglePublish(setId: string, currentlyPublic: boolean) {
-    if (!user) {
-      alert("You must have an account to publish sets.");
-      return;
-    }
+    if (!user) return;
+
+    setActionError("");
 
     try {
       const newPublicStatus = !currentlyPublic;
@@ -278,79 +305,100 @@ function App() {
         if (publishedSet) {
           setCommunitySets((previousSets) => [
             ...previousSets.filter((set) => set.id !== setId),
-            {
-              ...publishedSet,
-              ownerId: user.uid,
-              isPublic: true,
-            },
+            { ...publishedSet, ownerId: user.uid, isPublic: true },
           ]);
         }
-
-        alert("Your set is now public!");
       } else {
         setCommunitySets((previousSets) =>
           previousSets.filter((set) => set.id !== setId)
         );
-
-        alert("Your set is now private.");
       }
     } catch (error) {
       console.error("Error updating publication status:", error);
-      alert("Unable to update your set. Please try again.");
+      setActionError("Unable to update your set. Please try again.");
     }
   }
 
+  // Delete a flashcard set
   const handleDeleteSet = async (setId: string) => {
-  const confirmDelete = window.confirm(
-    "Are you sure you want to delete this set? This cannot be undone."
-  );
-
-    if (!confirmDelete) return;
+    setActionError("");
 
     try {
-      await deleteDoc(doc(db, "flashcardSets", setId));
+      if (user) {
+        await deleteDoc(doc(db, "flashcardSets", setId));
+      }
 
-      setCreatedSets((prev) => prev.filter((set) => set.id !== setId));
+      setCreatedSets((previousSets) =>
+        previousSets.filter((set) => set.id !== setId)
+      );
 
-      setCommunitySets((prev) => prev.filter((set) => set.id !== setId));
+      setCommunitySets((previousSets) =>
+        previousSets.filter((set) => set.id !== setId)
+      );
 
-      setRecentSets((prev) => prev.filter((set) => set.id !== setId));
+      setRecentSets((previousSets) =>
+        previousSets.filter((set) => set.id !== setId)
+      );
 
-      alert("Set deleted successfully.");
+      const storageKey = `blitzlang-recent-${user ? user.uid : "guest"}`;
+
+      const updatedRecentSets = recentSets.filter(
+        (set) => set.id !== setId
+      );
+
+      localStorage.setItem(storageKey, JSON.stringify(updatedRecentSets));
+
+      setConfirmingDeleteId(null);
     } catch (error) {
       console.error("Error deleting set:", error);
-      alert("Could not delete the set. Please try again.");
+      setActionError("Could not delete the set. Please try again.");
     }
   };
 
-
+  
   // Loading screen
   if (checkingAuth) {
     return <div className="auth-page">Loading BlitzLang...</div>;
   }
 
   // Login screen
-  if (!user && !isGuest) {
+  if ((!user || !user.emailVerified) && !isGuest) {
     return <Auth onGuest={() => setIsGuest(true)} />;
   }
 
-  // Standalone Study Mode
-  if (selectedSet) {
+  // Find the set requested by the URL
+  const studySetId = location.pathname.startsWith("/study/")
+    ? location.pathname.split("/")[2]
+    : null;
+
+  if (studySetId) {
+    const studySet = [...createdSets, ...communitySets].find(
+      (set) => set.id === studySetId
+    );
+
+    if (!studySet) {
+      return <div className="auth-page">Loading flashcard set...</div>;
+    }
+
     return (
       <StudyPage
-        set={selectedSet}
-        onBack={() => window.history.back()}
+        set={studySet}
+        onBack={() => navigate(-1)}
       />
     );
   }
 
-  if (currentPage === "mysets") {
+  // My Sets page
+  if (location.pathname === "/my-sets") {
     return (
       <div className="my-sets-page">
         <div className="my-sets-topbar">
           <button
             className="secondary-action-button"
-            onClick={() => setCurrentPage("home")}
+            onClick={() => {
+              setConfirmingDeleteId(null);
+              navigate("/");
+            }}
           >
             <span aria-hidden="true">←</span> Back to Home
           </button>
@@ -364,13 +412,20 @@ function App() {
               Create, manage, and study your flashcard sets.
             </p>
           </div>
+
           <button
             className="primary-action-button"
-            onClick={() => setShowCreateModal(true)}
+            onClick={() => {
+              setEditingSet(null);
+              setShowCreateModal(true);
+            }}
           >
             + Create Set
           </button>
         </header>
+        {actionError && (
+          <p className="action-error">{actionError}</p>
+        )}
 
         <section className="my-sets-grid">
           {createdSets.length === 0 ? (
@@ -390,15 +445,22 @@ function App() {
                 <div className="my-set-card-content">
                   <div className="my-set-card-heading">
                     <h3>{set.title}</h3>
-                    <span className={`set-visibility ${set.isPublic ? "is-public" : "is-private"}`}>
+                    <span
+                      className={`set-visibility ${
+                        set.isPublic ? "is-public" : "is-private"
+                      }`}
+                    >
                       {set.isPublic ? "Public" : "Private"}
                     </span>
                   </div>
+
                   <p className="my-set-description">
                     {set.description || "No description provided."}
                   </p>
+
                   <span className="my-set-count">
-                    {set.cards.length} {set.cards.length === 1 ? "card" : "cards"}
+                    {set.cards.length}{" "}
+                    {set.cards.length === 1 ? "card" : "cards"}
                   </span>
                 </div>
 
@@ -409,6 +471,17 @@ function App() {
                   >
                     Study Set
                   </button>
+
+                  <button
+                    className="secondary-action-button"
+                    onClick={() => {
+                      setEditingSet(set);
+                      setShowCreateModal(true);
+                    }}
+                  >
+                    Edit
+                  </button>
+
                   {user && (
                     <button
                       className="secondary-action-button"
@@ -417,11 +490,18 @@ function App() {
                       {set.isPublic ? "Make Private" : "Publish"}
                     </button>
                   )}
+
                   <button
                     className="delete-set-button"
-                    onClick={() => handleDeleteSet(set.id)}
+                    onClick={() => {
+                      if (confirmingDeleteId === set.id) {
+                        handleDeleteSet(set.id);
+                      } else {
+                        setConfirmingDeleteId(set.id);
+                      }
+                    }}
                   >
-                    Delete
+                    {confirmingDeleteId === set.id ? "Confirm Delete?" : "Delete"}
                   </button>
                 </div>
               </article>
@@ -431,27 +511,33 @@ function App() {
 
         {showCreateModal && (
           <CreateSetModal
-            onClose={() => setShowCreateModal(false)}
-            onSave={handleCreateSet}
+            key={editingSet?.id ?? "new"}
+            initialSet={editingSet ?? undefined}
+            onClose={() => {
+              setShowCreateModal(false);
+              setEditingSet(null);
+            }}
+            onSave={editingSet ? handleUpdateSet : handleCreateSet}
           />
         )}
       </div>
     );
   }
 
-  const filteredCommunitySets = communitySets.filter((set) =>
-    set.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    set.description.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  // Explore Sets page
+  if (location.pathname === "/explore") {
+    const filteredCommunitySets = communitySets.filter(
+      (set) =>
+        set.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        set.description.toLowerCase().includes(searchTerm.toLowerCase())
+    );
 
-  // Standalone Community Sets page
-  if (currentPage === "community") {
     return (
       <div className="community-page">
         <header className="community-header">
           <button
             className="secondary-action-button"
-            onClick={() => setCurrentPage("home")}
+            onClick={() => navigate("/")}
           >
             Back to Home
           </button>
@@ -490,33 +576,34 @@ function App() {
   }
 
   // Main dashboard
+  if (location.pathname !== "/") {
+    return <div className="auth-page">Page not found.</div>;
+  }
+
   return (
     <div className="app">
       <aside className="sidebar">
         <h2>BlitzLang</h2>
 
         <nav>
-          <a className="active" href="#home">Home</a>
-          <a
-            href="#sets"
-            onClick={(event) => {
-              event.preventDefault();
-              setCurrentPage("mysets");
-            }}
-          >
+          <a className="active" href="/">Home</a>
+
+          <a href="/my-sets" onClick={(event) => {
+            event.preventDefault();
+            navigate("/my-sets");
+          }}>
             My Sets
           </a>
+
           <a href="#match">Match Game</a>
           <a href="#tests">Practice Tests</a>
-          <a
-          href="#explore"
-          onClick={(event) => {
+
+          <a href="/explore" onClick={(event) => {
             event.preventDefault();
-            setCurrentPage("community");
-          }}
-        >
-          Explore Sets
-        </a>
+            navigate("/explore");
+          }}>
+            Explore Sets
+          </a>
         </nav>
 
         <button className="logout" onClick={handleLogout}>
@@ -527,10 +614,7 @@ function App() {
       <main className="main" id="home">
         <header className="topbar">
           <span>Language Learning</span>
-
-          <span className="profile">
-            {user ? user.email : "Guest"}
-          </span>
+          <span className="profile">{user ? user.email : "Guest"}</span>
         </header>
 
         <section className="welcome">
@@ -548,11 +632,12 @@ function App() {
         <section className="quick-actions">
           <button
             className="action-card"
-            onClick={() => setCurrentPage("mysets")}
+            onClick={() => navigate("/my-sets")}
           >
             <h3>My Sets</h3>
             <p>Create and manage your flashcard sets.</p>
           </button>
+
           <a href="#match" className="action-card">
             <h3>Match Game</h3>
             <p>Match terms and definitions to test your memory.</p>
@@ -565,7 +650,7 @@ function App() {
 
           <button
             className="action-card"
-            onClick={() => setCurrentPage("community")}
+            onClick={() => navigate("/explore")}
           >
             <h3>Explore Sets</h3>
             <p>Discover flashcard sets created by other users.</p>
@@ -598,13 +683,6 @@ function App() {
           </div>
         </section>
       </main>
-
-      {showCreateModal && (
-        <CreateSetModal
-          onClose={() => setShowCreateModal(false)}
-          onSave={handleCreateSet}
-        />
-      )}
     </div>
   );
 }

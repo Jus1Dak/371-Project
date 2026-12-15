@@ -31,6 +31,9 @@ function StudyPage({ set, onBack }: StudyPageProps) {
   const [knownCount, setKnownCount] = useState(0);
   const [showAnswer, setShowAnswer] = useState(false);
   const [studyMode, setStudyMode] = useState<"flip" | "write">("flip");
+  const [writeDirection, setWriteDirection] = useState<
+    "definition" | "term"
+  >("definition");
   const [canvasKey, setCanvasKey] = useState(0);
 
   const currentCard = remainingCards[0];
@@ -137,6 +140,32 @@ function StudyPage({ set, onBack }: StudyPageProps) {
               </button>
             </div>
 
+            <div className="write-direction-toggle">
+              <button
+                className={
+                  writeDirection === "definition" ? "active-mode" : ""
+                }
+                onClick={() => {
+                  setWriteDirection("definition");
+                  setShowAnswer(false);
+                  setCanvasKey((key) => key + 1);
+                }}
+              >
+                Definition
+              </button>
+
+              <button
+                className={writeDirection === "term" ? "active-mode" : ""}
+                onClick={() => {
+                  setWriteDirection("term");
+                  setShowAnswer(false);
+                  setCanvasKey((key) => key + 1);
+                }}
+              >
+                Term
+              </button>
+            </div>
+
             {studyMode === "flip" ? (
               <>
                 <button
@@ -144,12 +173,24 @@ function StudyPage({ set, onBack }: StudyPageProps) {
                   className="study-card"
                   onClick={() => setShowAnswer(!showAnswer)}
                 >
-                  <span>{showAnswer ? "DEFINITION" : "TERM"}</span>
+                  <span>
+                    {showAnswer
+                      ? writeDirection === "definition"
+                        ? "DEFINITION"
+                        : "TERM"
+                      : writeDirection === "definition"
+                        ? "TERM"
+                        : "DEFINITION"}
+                  </span>
 
                   <h3>
                     {showAnswer
-                      ? currentCard.definition
-                      : currentCard.term}
+                      ? writeDirection === "definition"
+                        ? currentCard.definition
+                        : currentCard.term
+                      : writeDirection === "definition"
+                        ? currentCard.term
+                        : currentCard.definition}
                   </h3>
 
                   <p>
@@ -178,8 +219,17 @@ function StudyPage({ set, onBack }: StudyPageProps) {
             ) : (
               <div className="write-mode">
                 <div className="write-prompt">
-                  <span>WRITE THE ANSWER FOR:</span>
-                  <h3>{currentCard.term}</h3>
+                  <span>
+                    {writeDirection === "definition"
+                      ? "WRITE THE DEFINITION FOR:"
+                      : "WRITE THE TERM FOR:"}
+                  </span>
+
+                  <h3>
+                    {writeDirection === "definition"
+                      ? currentCard.term
+                      : currentCard.definition}
+                  </h3>
                 </div>
 
                 <DrawingCanvas key={canvasKey} />
@@ -195,7 +245,11 @@ function StudyPage({ set, onBack }: StudyPageProps) {
                   <>
                     <div className="write-answer">
                       <span>CORRECT ANSWER</span>
-                      <h3>{currentCard.definition}</h3>
+                      <h3>
+                        {writeDirection === "definition"
+                          ? currentCard.definition
+                          : currentCard.term}
+                      </h3>
                     </div>
 
                     <div className="study-rating-buttons">

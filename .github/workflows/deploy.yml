@@ -30,8 +30,13 @@ jobs:
           node-version: 22
           cache: npm
 
-      - name: Install dependencies
-        run: npm ci
+      - name: Check Firebase configuration
+        run: |
+          test -n "$VITE_FIREBASE_API_KEY" && echo "API key exists" || echo "API key MISSING"
+          test -n "$VITE_FIREBASE_PROJECT_ID" && echo "Project ID exists" || echo "Project ID MISSING"
+        env:
+          VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
+          VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
 
       - name: Build
         run: npm run build

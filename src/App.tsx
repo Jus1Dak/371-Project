@@ -177,10 +177,13 @@ function App() {
 
   // Create a flashcard set
   async function handleCreateSet(newSet: NewFlashcardSet) {
+    console.log("Creating flashcard set:", newSet);
     setActionError("");
-    
+
     try {
       if (user) {
+        console.log("Saving to Firestore for user:", user.uid);
+
         const documentRef = await addDoc(
           collection(db, "flashcardSets"),
           {
@@ -193,6 +196,8 @@ function App() {
           }
         );
 
+        console.log("Flashcard set saved:", documentRef.id);
+
         setCreatedSets((previousSets) => [
           ...previousSets,
           {
@@ -201,24 +206,26 @@ function App() {
             isPublic: false,
           },
         ]);
-        } else {
-          const guestSet = {
-            id: Date.now().toString(),
-            ...newSet,
-            isPublic: false,
-          };
+      } else {
+        const guestSet = {
+          id: Date.now().toString(),
+          ...newSet,
+          isPublic: false,
+        };
 
-          setCreatedSets((previousSets) => [
-            ...previousSets,
-            guestSet,
-          ]);
-        }
+        setCreatedSets((previousSets) => [
+          ...previousSets,
+          guestSet,
+        ]);
+      }
 
       setShowCreateModal(false);
     } catch (error) {
-        console.error("Error saving flashcard set:", error);
-        setActionError("Unable to save your flashcard set. Please try again.");
-      }
+      console.error("Error saving flashcard set:", error);
+      setActionError(
+        error instanceof Error ? error.message : "Unable to save your flashcard set."
+      );
+    }
   }
 
     // Update an existing flashcard set

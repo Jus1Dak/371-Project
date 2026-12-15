@@ -34,12 +34,18 @@ jobs:
         run: npm ci --include=dev
 
       - name: Check Firebase configuration
-        run: |
-          test -n "$VITE_FIREBASE_API_KEY" && echo "API key exists" || echo "API key MISSING"
-          test -n "$VITE_FIREBASE_PROJECT_ID" && echo "Project ID exists" || echo "Project ID MISSING"
         env:
-          VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
-          VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
+          API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
+          PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
+        run: |
+          echo "Checking repository variables..."
+          echo "API key length: ${#API_KEY}"
+          echo "Project ID length: ${#PROJECT_ID}"
+          if [[ "$API_KEY" == AIza* ]]; then
+            echo "API key format looks correct"
+          else
+            echo "API key is missing or has an unexpected format"
+          fi
 
       - name: Build
         run: npm run build

@@ -183,6 +183,11 @@ function App() {
     try {
       if (user) {
         console.log("Saving to Firestore for user:", user.uid);
+        console.log("Firestore configuration:", {
+          projectId: db.app.options.projectId,
+          hasApiKey: Boolean(db.app.options.apiKey),
+          appName: db.app.name,
+        });
 
         const savePromise = addDoc(
           collection(db, "flashcardSets"),
